@@ -2118,6 +2118,14 @@ entrada padrão. **Não executa os exemplos**, não testa privilégios, resultad
 ou compatibilidade em Linux e não consulta links externos. A CI repete essas
 verificações. Revise conteúdo e fontes além de obter um resultado verde.
 
+## Publicação no GitHub Pages
+
+A fonte configurada do Pages é a pasta `/docs` da branch `main`.
+[docs/index.md](docs/index.md) é a página de entrada e aponta para os capítulos
+deste README, que permanece como fonte única do guia. Mantenha essa pasta e seu
+índice versionados: removê-los quebra a publicação, mesmo que a CI de Markdown
+passe. Consulte a [documentação oficial de fontes do Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+
 ## Licença
 
 Para relatos de vulnerabilidades, consulte a [política de segurança](SECURITY.md).

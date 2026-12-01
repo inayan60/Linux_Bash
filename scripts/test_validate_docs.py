@@ -7,9 +7,31 @@ import tempfile
 import unittest
 
 from validate_docs import scan, validate
+from urllib.parse import unquote, urlsplit
 
 
 class MarkdownTests(unittest.TestCase):
+    def test_pages_source_and_guide_links(self):
+        # Pages publishes main:/docs; missing this directory breaks its Jekyll build.
+        root = Path(__file__).resolve().parents[1]
+        entry = root / "docs" / "index.md"
+        self.assertTrue(entry.is_file(), "Pages requires docs/index.md")
+        source = entry.read_text(encoding="utf-8")
+        self.assertTrue(source.startswith('---\nlayout: default\n'))
+        _, links, blocks, errors = scan(source, entry)
+        self.assertFalse(errors)
+        self.assertFalse(blocks, "Keep examples in the canonical README")
+        base = "https://github.com/inayan60/Linux_Bash/blob/main/"
+        self.assertTrue(links)
+        for _, url in links:
+            self.assertTrue(url.startswith(base), f"Unexpected site target: {url}")
+            parsed = urlsplit(url[len(base):])
+            target = root / parsed.path
+            self.assertTrue(target.is_file(), f"Missing guide target: {url}")
+            if parsed.fragment:
+                anchors = scan(target.read_text(encoding="utf-8"), target)[0]
+                self.assertIn(unquote(parsed.fragment), anchors, url)
+
     def test_open_fence(self):
         self.assertTrue(scan("# Title\n```bash\necho ok\n", "test")[3])
 
