@@ -1,8 +1,45 @@
-# Índice
+# Linux e Bash: guia de consulta
+
+Referência em português para estudar navegação, arquivos, buscas, permissões,
+processos e administração de pacotes. Os nove capítulos combinam explicações
+curtas com exemplos; abra o capítulo desejado no índice.
+
+**Escopo:** Bash e ferramentas GNU em Linux. Opções longas e recursos de GNU
+Coreutils, Findutils e procps-ng podem não existir no BusyBox, BSD ou macOS.
+Confira `help comando` para builtins e `man comando` ou `comando --help` para
+programas instalados. Exemplos são independentes, não um script para copiar inteiro.
+
+## Laboratório seguro
+
+Use uma VM Linux descartável, sem dados reais ou pastas do host montadas. Faça
+snapshot antes de estudar pacotes, proprietário ou grupo. Comandos com `sudo`
+não são necessários para estudar navegação e arquivos próprios.
+
+Para os exercícios de arquivos, abra um Bash novo nessa VM e prepare uma pasta
+exclusiva. Não reutilize nomes de arquivos importantes:
+
+```bash
+LAB=$(mktemp -d "${TMPDIR:-/tmp}/linux-bash.XXXXXXXX") || exit 1
+cd -- "$LAB" || exit 1
+mkdir entrada saida backup
+printf 'INFO início\nERRO exemplo\nINFO fim\n' > arquivo.log
+printf 'palavra de exemplo\nsegunda linha\n' > arquivo.txt
+printf '#!/usr/bin/env bash\nprintf "Olá\\n"\n' > script.sh
+pwd
+```
+
+Substitua caminhos e nomes didáticos pelos arquivos do laboratório. `rm`,
+`find -delete`, redirecionamento `>`, `cp` e `mv` podem apagar ou sobrescrever
+dados; `chmod` e `chown` podem impedir acesso. Confira `pwd` e liste os alvos
+antes de qualquer alteração. Não acrescente `sudo` para contornar erros sem
+entender a causa. Para encerrar, feche a sessão e descarte a VM ou restaure o
+snapshot; este guia não oferece limpeza recursiva automática.
+
+## Índice
 
 | Capítulo | Descrição | Comandos |
 |----------|-----------|----------|
-| [Comandos Essenciais](#comandos-essenciais-para-analista-linux) | Resumo de navegação, análise e processos | [Navegação e Listagem](#navegacao), [Visualização e Análise](#visualizacao), [Análise de Processos](#analise) |
+| [Consulta rápida](#consulta-rapida) | Resumo de navegação, análise e processos | [Navegação e Listagem](#navegacao), [Visualização e Análise](#visualizacao), [Análise de Processos](#analise) |
 | [Capítulo 1](#capitulo-1) | Navegação e Listagem | [ls](#ls), [cd](#cd), [pwd](#pwd) |
 | [Capítulo 2](#capitulo-2) | Manipulação de Diretórios | [mkdir](#mkdir), [rmdir](#rmdir) |
 | [Capítulo 3](#capitulo-3) | Manipulação de Arquivos | [rm](#rm), [cp](#cp), [mv](#mv), [touch](#touch) |
@@ -18,7 +55,9 @@
 
 
 
-## Comandos e Combinações Essenciais para um Analista Linux
+<a id="consulta-rapida"></a>
+
+## Comandos e combinações para consulta rápida
 
 <details>
 <summary>Clique para expandir as combinações essenciais</summary>
@@ -26,22 +65,25 @@
 
 ### Navegação e Análise Rápida
 <a id="navegacao"></a>
-  * **`ls -lha`**: Uma das combinações mais importantes. Lista arquivos e diretórios com detalhes (`-l`), em formato legível para humanos (`-h`), e inclui arquivos ocultos (`-a`). Ideal para uma visão geral instantânea de qualquer diretório.
-  * **`cd -`**: Volta rapidamente para o diretório de onde você veio. Extremamente útil para alternar entre dois locais.
-  * **`find . -type f -mtime -7`**: Encontra todos os arquivos (`-type f`) modificados nos últimos 7 dias (`-mtime -7`) a partir do diretório atual (`.`). Perfeito para auditoria e investigações recentes.
+
+  * **`ls -lha`**: Lista arquivos e diretórios com detalhes (`-l`), tamanhos legíveis (`-h`) e entradas ocultas (`-a`).
+  * **`cd -`**: Alterna para o diretório anterior, se `OLDPWD` estiver definido.
+  * **`find . -type f -mtime -7`**: Localiza arquivos regulares modificados há menos de sete períodos de 24 horas, a partir do diretório atual.
 
 
 ### Visualização e Análise de Logs
 <a id="visualizacao"></a>
-  * **`tail -f /var/log/syslog`**: Acompanha em tempo real as últimas linhas de um arquivo de log. Essencial para monitorar o que está acontecendo no sistema enquanto um serviço está rodando.
-  * **`cat arquivo.log | grep "ERRO"`**: Usa o `cat` para exibir o conteúdo do log e, Qatravés de um pipe (`|`), filtra as linhas que contêm a palavra "ERRO". A combinação `cat | grep` é a base da análise de logs.
-  * **`grep -iR "configuração" /etc/`**: Busca a palavra "configuração" (`-i` ignora maiúsculas/minúsculas) de forma recursiva (`-R`) em todos os arquivos dentro do diretório `/etc/`.
-  * **`du -sh *`**: Mostra o tamanho total (`-s`) de cada subdiretório e arquivo no formato legível para humanos (`-h`). Ótimo para identificar rapidamente quais diretórios estão consumindo mais espaço em disco.
+
+  * **`tail -f arquivo.log`**: Acompanha novas linhas; encerre com `Ctrl+C`. O caminho `/var/log/syslog` não existe em toda distribuição; sistemas com systemd podem usar `journalctl -f`, sujeito a permissões.
+  * **`grep -nF -- "ERRO" arquivo.log`**: Filtra texto literal com números de linha, sem o processo extra de `cat`. Um pipe (`|`) passa a saída de um comando para outro, como em `ps aux | less`.
+  * **`grep -rin -- "configuração" entrada/`**: Busca recursiva sem distinguir maiúsculas. No GNU grep, `-r` não segue links encontrados na árvore; `-R` segue todos e pode sair do escopo desejado.
+  * **`du -sh -- *`**: Resume o espaço de cada entrada não oculta; o curinga `*` normalmente exclui nomes iniciados por ponto. Para incluir o total com ocultos, use `du -sh .`.
 
 <a id="analise"></a>
+
 ### Análise de Processos
 
-  * **`ps aux | grep nome_do_serviço`**: Lista todos os processos (`aux`) e filtra para encontrar o processo de um serviço específico.
+  * **`pgrep -af -- nome_do_servico`**: Busca pelo padrão na linha de comando dos processos (procps-ng). Pode encontrar processos não relacionados; confirme PID e argumentos.
   * **`top -u nome_do_usuario`**: Monitora o uso de recursos (CPU, memória) apenas para os processos de um usuário específico.
 
 </details>
@@ -54,8 +96,9 @@
 
 <details>
 <summary>Clique para expandir o conteúdo sobre ls, cd e pwd</summary>
+
 <a id="ls"></a>
-  
+
 ### ls
 
   * **O que é**: O comando `ls` (list) é um dos mais fundamentais. Ele é usado para listar arquivos e diretórios.
@@ -169,14 +212,16 @@ ls -d */
 ```
 
 **--color**
-Adiciona cores à saída do comando, facilitando a diferenciação entre tipos de arquivos (geralmente já ativo por padrão).
+Adiciona cores à saída GNU. `auto` usa cores ao escrever em um terminal;
+`always` inclui sequências de controle também em arquivos e pipes.
 
 ```bash
-ls --color=always
+ls --color=auto
 ```
 
 -----
 <a id="cd"></a>
+
 ### cd
 
   * **O que é**: O comando `cd` (change directory) é usado para mudar o diretório de trabalho atual.
@@ -232,17 +277,18 @@ cd -P /caminho/com/link
 Vai para o diretório home (mesmo que `cd` sozinho):
 
 ```bash
-cd $HOME
+cd -- "$HOME"
 ```
 
 Usa o diretório anterior armazenado:
 
 ```bash
-cd $OLDPWD
+cd -- "$OLDPWD"
 ```
 
 -----
 <a id="pwd"></a>
+
 ### pwd
 
   * **O que é**: O comando `pwd` (print working directory) exibe o caminho completo do seu diretório de trabalho atual.
@@ -259,8 +305,9 @@ pwd
 
 #### **Opções do pwd**
 
-**-L (padrão)**
-Mostra o caminho lógico, ou seja, com links simbólicos.
+**-L (padrão no builtin do Bash)**
+Mostra o caminho lógico, que pode conter links simbólicos. O programa externo
+GNU `pwd` pode ter outro padrão; use `-L` ou `-P` explicitamente.
 
 ```bash
 pwd -L
@@ -283,8 +330,9 @@ pwd -P
 
 <details>
 <summary>Clique para expandir o conteúdo sobre mkdir e rmdir</summary>
-  
+
 <a id="mkdir"></a>
+
 ### mkdir
 
   * **O que é**: O comando `mkdir` (make directory) é usado para criar novos diretórios.
@@ -309,6 +357,9 @@ mkdir dir1 dir2 dir3
 
 **-p ou --parents**
 Cria os diretórios pais necessários no caminho, caso eles não existam.
+
+`-m` não define o modo dos pais criados por `-p`, nem altera diretórios já
+existentes. Os modos efetivos também dependem do contexto, como a `umask`.
 
 ```bash
 mkdir -p caminho/completo/para/diretorio
@@ -341,11 +392,12 @@ mkdir -pv projetos/2024/janeiro
 Cria um diretório com permissões restritas (apenas para o proprietário):
 
 ```bash
-mkdir -pm 700 diretorio-privado
+mkdir -m 700 diretorio-privado
 ```
 
 -----
 <a id="rmdir"></a>
+
 ### rmdir
 
   * **O que é**: O comando `rmdir` (remove directory) é usado para remover diretórios, mas **apenas se estiverem vazios**. Se o diretório contiver arquivos ou subdiretórios, o comando falhará.
@@ -394,9 +446,10 @@ rmdir -v diretorio-vazio
 <summary>Clique para expandir o conteúdo sobre rm, cp, mv e touch</summary>
 
 <a id="rm"></a>
+
 ### rm
 
-  * **O que é**: O comando `rm` (remove) é usado para remover arquivos e diretórios de forma permanente. Use com cuidado, pois a remoção é irreversível.
+  * **O que é**: `rm` remove nomes de arquivos e, com recursão, diretórios. Não usa lixeira nem oferece desfazer. Recuperação não é garantida; remover um arquivo também não é apagamento seguro dos dados no armazenamento.
 
 #### **Rm básico**
 
@@ -454,10 +507,11 @@ Remove um diretório e seu conteúdo sem perguntar. **Esta é uma combinação p
 rm -rf diretorio
 ```
 
-Remove um diretório com confirmação e detalhes.
+Remove uma árvore com perguntas (`-i`) e detalhes (`-v`). `rm -rv` **não pede
+confirmação por causa de `-v`**; essa opção apenas informa as remoções.
 
 ```bash
-rm -rv diretorio
+rm -riv -- diretorio
 ```
 
 Remove forçado com detalhes.
@@ -468,6 +522,7 @@ rm -fv arquivo*
 
 -----
 <a id="cp"></a>
+
 ### cp
 
   * **O que é**: O comando `cp` (copy) é usado para copiar arquivos e diretórios.
@@ -511,7 +566,7 @@ cp -v arquivo.txt /destino/
 ```
 
 **-u ou --update**
-Copia o arquivo apenas se o arquivo de origem for mais novo que o de destino.
+Copia se o destino não existir ou se a origem for mais recente que o destino.
 
 ```bash
 cp -u arquivo.txt backup/
@@ -524,8 +579,9 @@ Pergunta antes de sobrescrever um arquivo existente no destino.
 cp -i arquivo.txt destino/
 ```
 
-**-p ou --preserve**
-Preserva atributos como data de modificação, permissões e propriedade do arquivo original.
+**-p ou --preserve=mode,ownership,timestamps**
+Tenta preservar modo, propriedade e tempos de acesso/modificação. Preservar
+proprietário pode exigir privilégios; `-p` não equivale a preservar todos os atributos.
 
 ```bash
 cp -p arquivo.txt backup/
@@ -535,11 +591,15 @@ cp -p arquivo.txt backup/
 
 -----
 
-Copia um diretório recursivamente, preservando todos os atributos e mostrando detalhes:
+Copia um diretório recursivamente, preservando os atributos de `-p` e mostrando detalhes:
 
 ```bash
 cp -rpv origem destino
 ```
+
+Para cópia em modo arquivo no GNU, `cp -a origem destino` tenta preservar
+estrutura e atributos mais amplos, incluindo links. Não substitui uma política
+de backup. Se `destino` já for um diretório, a origem é copiada para dentro dele.
 
 Copia um arquivo e cria um backup numerado se o arquivo de destino já existir:
 
@@ -549,6 +609,7 @@ cp --backup=numbered arquivo.txt destino/
 
 -----
 <a id="mv"></a>
+
 ### mv
 
   * **O que é**: O comando `mv` (move) é usado para mover ou renomear arquivos e diretórios.
@@ -592,7 +653,7 @@ mv -i arquivo.txt destino/
 ```
 
 **-u ou --update**
-Move o arquivo apenas se o de origem for mais novo que o de destino.
+Move se o destino não existir ou se a origem for mais recente que o destino.
 
 ```bash
 mv -u arquivo.txt backup/
@@ -617,6 +678,7 @@ mv -iv arquivos* /destino/
 
 -----
 <a id="touch"></a>
+
 ### touch
 
   * **O que é**: O comando `touch` é usado para criar arquivos vazios ou para atualizar o timestamp (data e hora de acesso/modificação) de um arquivo existente.
@@ -678,6 +740,7 @@ touch -r arquivo-referencia.txt arquivo-novo.txt
 <summary>Clique para expandir o conteúdo sobre cat, less, head e tail</summary>
 
 <a id="cat"></a>
+
 ### cat
 
   * **O que é**: O comando `cat` (concatenate) exibe o conteúdo de arquivos. É ideal para arquivos pequenos, pois mostra todo o conteúdo de uma vez.
@@ -715,14 +778,15 @@ cat -b arquivo.txt
 ```
 
 **-A ou --show-all**
-Mostra caracteres não imprimíveis e espaços como `$` no final da linha e `^I` para tabulações.
+Mostra caracteres não imprimíveis em notação visível, `$` no fim das linhas e
+`^I` para tabulações. Espaços comuns continuam sendo espaços; o arquivo não é alterado.
 
 ```bash
 cat -A arquivo.txt
 ```
 
 **-s ou --squeeze-blank**
-Remove linhas em branco duplicadas.
+Agrupa linhas vazias consecutivas em uma só na saída; não altera o arquivo original.
 
 ```bash
 cat -s arquivo.txt
@@ -732,7 +796,8 @@ cat -s arquivo.txt
 
 -----
 
-Cria um novo arquivo com o conteúdo digitado a partir da entrada padrão.
+Lê o conteúdo digitado da entrada padrão; termine com `Ctrl+D` em uma linha
+vazia. `>` cria o destino ou **trunca um arquivo existente antes de executar `cat`**.
 
 ```bash
 cat > novo-arquivo.txt
@@ -752,9 +817,10 @@ cat arquivo1.txt arquivo2.txt > arquivo-concatenado.txt
 
 -----
 <a id="less"></a>
+
 ### less
 
-  * **O que é**: O comando `less` permite visualizar arquivos de texto de forma paginada. É a ferramenta ideal para inspecionar arquivos grandes, pois ele carrega apenas o conteúdo visível, economizando memória.
+  * **O que é**: `less` permite ler arquivos de forma paginada sem imprimir tudo no terminal. Pode fazer leituras e manter buffers além da página visível; o consumo depende do arquivo e das operações realizadas.
 
 #### **less básico**
 
@@ -793,7 +859,8 @@ less -S arquivo-com-linhas-longas.txt
 ```
 
 **-i**
-Busca por texto sem diferenciar maiúsculas e minúsculas.
+Ignora caixa se o padrão não contiver maiúsculas. Use `-I` para ignorar caixa
+mesmo quando o padrão contiver letras maiúsculas.
 
 ```bash
 less -i arquivo.txt
@@ -801,6 +868,7 @@ less -i arquivo.txt
 
 -----
 <a id="head"></a>
+
 ### head
 
   * **O que é**: O comando `head` exibe as primeiras linhas de um arquivo de texto. Por padrão, ele mostra as 10 primeiras linhas.
@@ -849,6 +917,7 @@ head arquivo1.txt arquivo2.txt
 
 -----
 <a id="tail"></a>
+
 ### tail
 
   * **O que é**: O comando `tail` exibe as últimas linhas de um arquivo. Por padrão, ele mostra as 10 últimas linhas. É muito usado para monitorar arquivos de log em tempo real.
@@ -882,7 +951,7 @@ tail -20 arquivo.txt
 Monitora o arquivo em tempo real, exibindo novas linhas assim que são adicionadas. Ideal para logs.
 
 ```bash
-tail -f /var/log/syslog
+tail -f arquivo.log
 ```
 
 **-c ou --bytes**
@@ -923,10 +992,11 @@ tail -n +10 arquivo.txt
 
   * **`grep`**: Procura por **texto** dentro de arquivos. Ele não se importa com nomes de arquivos ou localização, apenas com o conteúdo.
   * **`find`**: Procura por **arquivos e diretórios** com base em critérios como nome, tipo, tamanho ou data. Ele navega pela estrutura de diretórios em tempo real.
-  * **`which`**: Procura por **comandos executáveis** no seu `$PATH`. É usado para descobrir a localização de um programa.
-  * **`locate`**: Procura por **arquivos e diretórios** em um banco de dados pré-indexado. É extremamente rápido, mas a informação pode não estar 100% atualizada. O banco de dados é atualizado manualmente com o comando `updatedb`.
+  * **`which`**: Geralmente busca executáveis no `$PATH`; comportamento e disponibilidade variam. Para saber como o Bash interpreta um nome, prefira `type` ou `command -v`.
+  * **`locate`**: Busca caminhos em um índice, que pode estar desatualizado ou excluir diretórios. A implementação (por exemplo, plocate) costuma agendar `updatedb`; também pode permitir atualização manual.
 
 <a id="find"></a>
+
 ### find
 
   * **O que é**: O comando `find` é uma ferramenta poderosa para localizar arquivos e diretórios em uma hierarquia de diretórios.
@@ -975,22 +1045,24 @@ find . -type l
 
 #### **Busca por tamanho**
 
-Busca arquivos maiores que 100 MB:
+Busca entradas maiores que 100 MiB (`M` representa unidades de 1.048.576 bytes):
 
 ```bash
 find . -size +100M
 ```
 
-Busca arquivos menores que 1 kilobyte:
+Busca arquivos regulares menores que 1 KiB, usando bytes para evitar o
+arredondamento de unidades de `-size`. `-size -1k` selecionaria apenas tamanho
+zero, pois o GNU find arredonda para cima antes da comparação.
 
 ```bash
-find . -size -1k
+find . -type f -size -1024c
 ```
 
 Busca arquivos com exatamente 50 bytes:
 
 ```bash
-find . -size 50c
+find . -type f -size 50c
 ```
 
 #### **Busca por tempo**
@@ -998,10 +1070,12 @@ find . -size 50c
 Busca arquivos modificados nos últimos 7 dias:
 
 ```bash
-find . -mtime -7
+find . -type f -mtime -7
 ```
 
-Busca arquivos acessados há mais de 30 dias:
+Busca entradas cujo número de períodos completos de 24 horas desde o último
+acesso é maior que 30. `atime` pode ser limitado por opções como `relatime` ou
+`noatime`; não prova que ninguém leu o arquivo.
 
 ```bash
 find . -atime +30
@@ -1009,16 +1083,28 @@ find . -atime +30
 
 #### **Executar ações**
 
-Executa um comando em cada arquivo encontrado. O `{}` representa o nome do arquivo, e `\;` encerra o comando.
+Primeiro liste os alvos, no laboratório. Aspas protegem o curinga contra expansão
+pelo shell; `-type f` restringe a arquivos regulares.
 
 ```bash
-find . -name "*.tmp" -exec rm {} \;
+find . -type f -name "*.tmp" -print
 ```
 
-Remove os arquivos encontrados. Esta é uma forma mais eficiente que a anterior.
+Depois de conferir os resultados, `-exec` executa um comando para cada alvo.
+`{}` representa o caminho e `\;` encerra a ação. Aqui, `-i` pergunta por remoção.
 
 ```bash
-find . -name "*.log" -delete
+find . -type f -name "*.tmp" -exec rm -i -- {} \;
+```
+
+`-delete` apaga sem perguntar e implica `-depth`; não é uma simulação nem
+combina com `-prune` como se fosse uma simples listagem. Não troque a ordem dos
+testes: uma ação colocada antes dos filtros pode alcançar alvos indevidos.
+
+```bash
+find . -depth -type f -name "*.log" -print
+# Só no laboratório, após revisar a mesma seleção com -depth:
+find . -depth -type f -name "*.log" -delete
 ```
 
 #### **Combinações úteis**
@@ -1037,14 +1123,16 @@ Busca diretórios vazios:
 find . -type d -empty
 ```
 
-Busca arquivos grandes (maiores que 100MB) e mostra seus detalhes de forma legível.
+Busca arquivos regulares maiores que 100 MiB e mostra detalhes. `{} +` agrupa
+vários caminhos em cada chamada, sem separá-los por espaços de forma insegura.
 
 ```bash
-find . -type f -size +100M -exec ls -lh {} \;
+find . -type f -size +100M -exec ls -lh -- {} +
 ```
 
 -----
 <a id="grep"></a>
+
 ### grep
 
   * **O que é**: O comando `grep` (global regular expression print) é usado para buscar por padrões de texto dentro de arquivos.
@@ -1096,7 +1184,7 @@ grep -v "palavra" arquivo.txt
 ```
 
 **-c ou --count**
-Conta quantas vezes o padrão foi encontrado.
+Conta **linhas selecionadas**, não o total de ocorrências do padrão.
 
 ```bash
 grep -c "palavra" arquivo.txt
@@ -1148,7 +1236,9 @@ Busca recursiva, case-insensitive, com números de linha no diretório atual:
 grep -rin "palavra" .
 ```
 
-Busca um arquivo de configuração, ignorando linhas de comentário (que começam com `#`):
+Exibe um arquivo de configuração sem linhas iniciadas por `#`; não interpreta
+comentários no fim da linha nem a sintaxe do formato. Para ignorar também
+comentários indentados e linhas vazias, use `grep -Ev '^[[:space:]]*(#|$)'`.
 
 ```bash
 grep -v "^#" arquivo-config.txt
@@ -1156,9 +1246,10 @@ grep -v "^#" arquivo-config.txt
 
 -----
 <a id="which"></a>
+
 ### which
 
-  * **O que é**: O comando `which` localiza um comando executável no seu sistema, informando o caminho completo para o seu arquivo binário. Ele verifica os diretórios listados na sua variável de ambiente `$PATH`.
+  * **O que é**: `which` geralmente procura executáveis no `PATH` (podem ser scripts, não só binários). Não é uma forma confiável de identificar builtins, funções e aliases do shell atual. Sua implementação pode variar.
 
 #### **which básico**
 
@@ -1170,10 +1261,12 @@ Mostra o caminho completo do comando `ls`:
 which ls
 ```
 
-Localiza múltiplos comandos:
+No Bash, `cd` é builtin, e `pwd` também pode ser. Consulte a resolução real:
 
 ```bash
-which ls pwd cd
+type -a ls pwd cd
+command -v ls
+command -v cd
 ```
 
 #### **Opções do which**
@@ -1187,6 +1280,7 @@ which -a python
 
 -----
 <a id="locate"></a>
+
 ### locate
 
   * **O que é**: O comando `locate` é um utilitário de busca rápida de arquivos. Diferente do `find`, ele não busca no sistema de arquivos em tempo real, mas sim em um banco de dados pré-indexado, o que o torna muito mais rápido. Por isso, os resultados podem não estar totalmente atualizados.
@@ -1227,7 +1321,9 @@ locate -l 10 "*.jpg"
 
 -----
 
-Para garantir que os resultados do `locate` estejam atualizados, é necessário atualizar o banco de dados. Este comando geralmente requer privilégios de root.
+`updatedb` refaz o índice segundo a configuração e exclusões da implementação.
+Pode gerar carga de I/O e normalmente requer root para o banco global; não
+garante cobertura completa. Só execute em VM autorizada e consulte o agendamento.
 
 ```bash
 sudo updatedb
@@ -1251,6 +1347,7 @@ sudo updatedb
   * **`chgrp`**: **Ch**ange **gr**ou**p**. Altera apenas o grupo de arquivos e diretórios. É uma alternativa mais simples para o `chown` quando a mudança se restringe ao grupo.
 
 <a id="chmod"></a>
+
 ### chmod
 
   * **O que é**: O comando `chmod` (change mode) é usado para alterar as permissões de arquivos e diretórios.
@@ -1262,7 +1359,7 @@ sudo updatedb
 Modo octal - define permissões absolutas:
 
 ```bash
-chmod 755 arquivo.txt
+chmod 644 arquivo.txt
 ```
 
 Modo simbólico - adiciona permissão de execução para o proprietário:
@@ -1282,7 +1379,14 @@ chmod a-w arquivo.txt
   - **755**: `rwxr-xr-x` (proprietário: leitura, escrita, execução; grupo e outros: leitura e execução)
   - **644**: `rw-r--r--` (proprietário: leitura e escrita; grupo e outros: apenas leitura)
   - **600**: `rw-------` (apenas o proprietário pode ler e escrever)
-  - **777**: `rwxrwxrwx` (todos podem tudo - **perigoso e desaconselhável**)
+  - **700**: `rwx------` (diretório ou executável acessível só pelo proprietário).
+  - **777**: `rwxrwxrwx` (concede todos os bits `rwx`; não desativa ACLs, SELinux, opções de montagem ou outras restrições). Não é solução genérica para erro de acesso.
+
+Os valores são a soma de leitura `4`, escrita `2` e execução `1`, para cada
+classe. Em diretórios, `r` lista nomes, `x` permite atravessar/buscar entradas e
+`w`, junto de `x`, permite criar/remover entradas. A remoção depende do diretório
+pai, não apenas da escrita no arquivo; o sticky bit pode restringi-la. ACLs,
+bits especiais e políticas de segurança exigem análise adicional.
 
 #### **Modo simbólico**
 
@@ -1330,22 +1434,34 @@ chmod a=r arquivo.txt
 #### **Opções do chmod**
 
 **-R ou --recursive**
-Aplica a alteração de permissões recursivamente em um diretório e seu conteúdo.
+Aplica a alteração recursivamente. **Não use `chmod -R 755` indiscriminadamente**:
+isso torna arquivos comuns executáveis e legíveis por outros. Para uma árvore
+privada do laboratório, uma alternativa simbólica é:
 
 ```bash
-chmod -R 755 diretorio
+chmod -R u=rwX,go= -- diretorio
 ```
+
+`X` concede execução/busca apenas a diretórios ou a arquivos que já tinham algum
+bit de execução. Essa política remove acesso de grupo/outros, portanto também
+precisa de revisão. Para políticas distintas, selecione arquivos e diretórios
+separadamente com `find`; não aplique exemplos à árvore de um sistema.
 
 **-v ou --verbose**
 Mostra as mudanças realizadas em cada arquivo.
 
 ```bash
-chmod -v +x script.sh
+chmod -v u+x script.sh
 ```
 
 -----
 <a id="chown"></a>
+
 ### chown
+
+Os nomes `usuario` e `grupo` abaixo são marcadores: substitua por contas reais
+da VM descartável. `chown` e `chgrp` não são exercícios para executar no host;
+antes de recursão, registre proprietário, grupo, modos e ACLs para recuperação.
 
   * **O que é**: O comando `chown` (change owner) é usado para alterar o proprietário de um arquivo ou diretório. Ele também pode alterar o grupo. Geralmente requer privilégios de root.
 
@@ -1396,6 +1512,7 @@ sudo chown --reference=arquivo-referencia.txt arquivo-destino.txt
 
 -----
 <a id="chgrp"></a>
+
 ### chgrp
 
   * **O que é**: O comando `chgrp` (change group) é usado para alterar o grupo de um arquivo ou diretório. É uma alternativa mais específica para o `chown` quando você precisa mudar apenas o grupo.
@@ -1438,6 +1555,7 @@ sudo chgrp -v grupo arquivo.txt
 <summary>Clique para expandir o conteúdo sobre df, du, ps e top</summary>
 
 <a id="df"></a>
+
 ### df
 
   * **O que é**: O comando `df` (disk free) exibe a quantidade de espaço livre e usado nos sistemas de arquivos montados.
@@ -1455,7 +1573,7 @@ df
 #### **Opções do df**
 
 **-h ou --human-readable**
-Mostra os tamanhos em um formato legível para humanos (ex: GB, MB).
+Mostra tamanhos em potências de 1024 (ex.: `M`, `G`). Use `-H` para potências de 1000.
 
 ```bash
 df -h
@@ -1485,7 +1603,7 @@ Informações completas e legíveis sobre o sistema de arquivos:
 df -hT
 ```
 
-Informações apenas para um diretório específico:
+Informações do **sistema de arquivos que contém** o caminho, não o tamanho do diretório:
 
 ```bash
 df -h /home
@@ -1493,6 +1611,7 @@ df -h /home
 
 -----
 <a id="du"></a>
+
 ### du
 
   * **O que é**: O comando `du` (disk usage) estima o uso de espaço em disco de arquivos e diretórios.
@@ -1510,7 +1629,7 @@ du
 #### **Opções do du**
 
 **-h ou --human-readable**
-Mostra os tamanhos em formato legível (ex: GB, MB).
+Mostra tamanhos em potências de 1024 (ex.: `M`, `G`); `--si` usa potências de 1000.
 
 ```bash
 du -h
@@ -1557,8 +1676,12 @@ du -sh
 Lista os 10 maiores diretórios (requer `sort` e `head`):
 
 ```bash
-du -h | sort -hr | head -10
+du -h | sort -hr | head -n 10
 ```
+
+A lista inclui o diretório atual e totais de subdiretórios aninhados, que se
+sobrepõem; não some essas linhas. `df` e `du` podem divergir por arquivos abertos
+já removidos, metadados, blocos reservados, arquivos esparsos ou pontos de montagem.
 
 Faz uma análise do uso de disco apenas no primeiro nível de subdiretórios:
 
@@ -1568,6 +1691,7 @@ du -h --max-depth=1
 
 -----
 <a id="ps"></a>
+
 ### ps
 
   * **O que é**: O comando `ps` (process status) exibe uma lista de processos ativos no sistema em um determinado momento.
@@ -1576,7 +1700,8 @@ du -h --max-depth=1
 
 -----
 
-Mostra os processos em execução no terminal atual:
+No procps-ng, por padrão seleciona processos com o mesmo UID efetivo e o mesmo
+terminal do processo que chamou `ps`; outras implementações podem diferir.
 
 ```bash
 ps
@@ -1609,10 +1734,11 @@ ps -u usuario
 
 -----
 
-Busca um processo específico pelo nome:
+Busca pelo padrão na linha de comando, sem incluir um processo `grep` da própria
+busca. O resultado não comprova a saúde de um serviço.
 
 ```bash
-ps aux | grep nome-do-processo
+pgrep -af -- nome-do-processo
 ```
 
 Lista processos ordenados pelo uso de CPU (do maior para o menor):
@@ -1629,6 +1755,7 @@ ps aux --sort=-pmem
 
 -----
 <a id="top"></a>
+
 ### top
 
   * **O que é**: O comando `top` fornece uma visão dinâmica e em tempo real dos processos em execução no sistema, com informações sobre uso de CPU e memória.
@@ -1646,10 +1773,10 @@ top
 #### **Comandos interativos no top**
 
   - **q**: sair do programa.
-  - **k**: matar um processo (pede o PID).
+  - **k**: enviar um sinal a um PID (altera o sistema; evite durante consultas e confirme alvo/permissões).
   - **M**: ordenar a lista por uso de memória.
   - **P**: ordenar a lista por uso de CPU.
-  - **1**: alternar entre a visão de um único núcleo de CPU ou de todos os núcleos.
+  - **1**: alternar entre o resumo agregado das CPUs e o resumo por CPU lógica.
   - **h**: exibir a tela de ajuda.
 
 #### **Opções do top**
@@ -1679,7 +1806,7 @@ top -n 5
 
 -----
 
-`htop` é uma alternativa mais amigável e interativa ao `top`:
+`htop` é uma alternativa interativa opcional, que pode precisar de instalação:
 
 ```bash
 htop
@@ -1698,14 +1825,14 @@ htop
 
 <a id="capitulo-8"></a>
 
-Os **gerenciadores de pacotes** simplificam a instalação, atualização, remoção e gerenciamento de software no Linux.  
+Os **gerenciadores de pacotes** simplificam a instalação, atualização, remoção e gerenciamento de software no Linux.
 Eles são um dos pontos mais importantes de **diferença entre distribuições**.
 
 ---
 
-## 🔎 Como descobrir qual distribuição Linux você está usando
+### Como identificar a distribuição e o kernel
 
-O arquivo mais comum é o `/etc/os-release`, mas nem sempre ele existe (principalmente em sistemas antigos).  
+O arquivo mais comum é o `/etc/os-release`, mas nem sempre ele existe (principalmente em sistemas antigos).
 Outras formas:
 
 ```bash
@@ -1715,23 +1842,32 @@ cat /etc/os-release
 # Em sistemas baseados em Red Hat
 cat /etc/redhat-release
 
-# Em sistemas antigos (Debian, Ubuntu)
+# Banner configurável; pode não identificar a distribuição corretamente
 cat /etc/issue
 
-# Se nada disso funcionar, use o comando 'uname'
+# Identifica kernel e máquina, não a distribuição
 uname -a
-````
+```
 
-👉 Se todos os métodos falharem, é possível **descobrir pelo gerenciador de pacotes disponível**.
-Exemplo: se `apt` existe, provavelmente é Debian/Ubuntu; se `dnf` ou `yum`, Red Hat/Fedora; se `pacman`, Arch.
+Se `/etc/os-release` não existir, consulte `/usr/lib/os-release`. Prefira os campos
+`ID`, `VERSION_ID` e `ID_LIKE`; nem todos são obrigatórios. A presença de `apt`,
+`dnf` ou `pacman` é apenas uma pista: múltiplos gerenciadores podem coexistir,
+inclusive em contêineres e chroots. `uname -a` não substitui essa identificação.
 
 ---
 
-## 📦 Principais Gerenciadores de Pacotes
+### Gerenciadores de pacotes
 
-### Debian/Ubuntu → `apt` / `apt-get`
+Os comandos abaixo **mudam o sistema** (inclusive índices e caches). Use apenas
+a família da VM em teste, revise a transação e mantenha snapshot/backup. Remover
+um pacote pode remover dependências e serviços. Não há reversão universal.
 
-Conhecido pela **estabilidade** e vasta base de pacotes.
+#### Debian/Ubuntu: `apt` e `apt-get`
+
+`apt` é voltado ao uso interativo; em scripts, prefira as interfaces de `apt-get`
+e `apt-cache` com opções explícitas. `update` atualiza o índice, não os pacotes.
+`upgrade` pode instalar dependências novas, mas não remove pacotes instalados;
+`full-upgrade` pode remover pacotes e exige revisão adicional.
 
 ```bash
 sudo apt update               # Atualiza a lista de pacotes
@@ -1742,10 +1878,12 @@ sudo apt remove nome_do_pacote    # Remove um pacote
 
 ---
 
-### Red Hat, Fedora, CentOS → `dnf` / `yum`
+#### Família Fedora/RHEL: `dnf` e `yum`
 
-* `yum` foi o predecessor
-* `dnf` é a versão mais moderna, usada nas distros atuais.
+O comando e sua implementação dependem da distribuição/versão: há DNF4, DNF5
+e sistemas legados com YUM. O nome `yum` também pode ser uma interface de
+compatibilidade. Confira a versão e a documentação da distribuição, sem assumir
+que nomes diferentes correspondem sempre a ferramentas independentes.
 
 ```bash
 sudo dnf check-update             # Verifica por atualizações
@@ -1754,7 +1892,12 @@ sudo dnf install nome_do_pacote   # Instala um pacote
 sudo dnf remove nome_do_pacote    # Remove um pacote
 ```
 
-👉 Nos sistemas mais antigos ainda pode aparecer `yum`:
+No DNF4, `check-update` retorna **100** quando há atualizações, **0** quando não
+há e **1** em erro; 100 não deve ser tratado automaticamente como falha. No DNF5,
+a documentação usa `check-upgrade`. A consulta pode
+atualizar metadados; `sudo` não é necessário para toda consulta de pacotes.
+
+Em sistemas com YUM ou interface compatível, pode aparecer:
 
 ```bash
 sudo yum check-update
@@ -1763,19 +1906,21 @@ sudo yum upgrade
 
 ---
 
-### Arch Linux → `pacman`
+#### Arch Linux: `pacman`
 
-Famoso por sua **simplicidade e velocidade**.
+Arch exige atualizações completas: **atualizações parciais não são suportadas**.
+Não use `pacman -Sy pacote` para instalar após sincronizar índices sem atualizar
+o restante. Leia os avisos do Arch antes de uma atualização e revise a transação.
 
 ```bash
 sudo pacman -Syu                 # Atualiza repositórios e pacotes
-sudo pacman -S nome_do_pacote    # Instala um pacote
+sudo pacman -Syu nome_do_pacote  # Atualiza o sistema e instala um pacote
 sudo pacman -R nome_do_pacote    # Remove um pacote
 ```
 
 ---
 
-## 💡 Dica prática
+### Como consultar ferramentas disponíveis
 
 Se você acabou de acessar um sistema desconhecido e quer saber **qual gerenciador está disponível**, teste:
 
@@ -1786,7 +1931,8 @@ command -v yum
 command -v pacman
 ```
 
-O primeiro que retornar um caminho (ex: `/usr/bin/apt`) indica o gerenciador de pacotes usado pela distro.
+Cada resultado mostra apenas que o shell consegue resolver aquele nome. Confirme
+o sistema em `os-release` e a versão da ferramenta antes de escolher comandos.
 
 </details>
 
@@ -1803,6 +1949,7 @@ O primeiro que retornar um caminho (ex: `/usr/bin/apt`) indica o gerenciador de 
 <summary>Clique para expandir o conteúdo sobre variáveis de ambiente e histórico de comandos</summary>
 
 <a id="capitulo-9"></a>
+
 ### Variáveis de Ambiente Essenciais
 
   * **O que são**: Variáveis de ambiente são valores nomeados que influenciam o comportamento de programas e do shell.
@@ -1814,7 +1961,7 @@ O primeiro que retornar um caminho (ex: `/usr/bin/apt`) indica o gerenciador de 
     <!-- end list -->
 
     ```bash
-    echo $PATH
+    printf '%s\n' "$PATH"
     ```
 
       * Adiciona um novo diretório ao seu `$PATH`:
@@ -1822,7 +1969,7 @@ O primeiro que retornar um caminho (ex: `/usr/bin/apt`) indica o gerenciador de 
     <!-- end list -->
 
     ```bash
-    export PATH=$PATH:/novo/diretorio
+    export PATH="${PATH}:/novo/diretorio"
     ```
 
   * **`HOME`**:
@@ -1832,17 +1979,17 @@ O primeiro que retornar um caminho (ex: `/usr/bin/apt`) indica o gerenciador de 
     <!-- end list -->
 
     ```bash
-    echo $HOME
+    printf '%s\n' "$HOME"
     ```
 
-  * **`USER` ou `USERNAME`**:
+  * **`USER`**:
 
-      * Nome do usuário atual.
+      * Nome geralmente definido no login; pode ser alterado e não prova identidade. `USERNAME` não é uma variável padrão do Bash em Linux. Consulte `id -un` para o nome associado ao UID efetivo.
 
     <!-- end list -->
 
     ```bash
-    echo $USER
+    printf '%s\n' "$USER"
     ```
 
   * **`PWD`**:
@@ -1852,7 +1999,7 @@ O primeiro que retornar um caminho (ex: `/usr/bin/apt`) indica o gerenciador de 
     <!-- end list -->
 
     ```bash
-    echo $PWD
+    printf '%s\n' "$PWD"
     ```
 
   * **`OLDPWD`**:
@@ -1862,12 +2009,18 @@ O primeiro que retornar um caminho (ex: `/usr/bin/apt`) indica o gerenciador de 
     <!-- end list -->
 
     ```bash
-    echo $OLDPWD
+    printf '%s\n' "${OLDPWD-}"
     ```
 
 -----
 
 ### Histórico de Comandos
+
+As expansões `!` são recursos do Bash interativo quando a expansão de histórico
+está habilitada. **Reexecutam comandos**, inclusive alterações destrutivas: use
+`history` ou `Ctrl+R` para inspecionar primeiro e edite a linha antes de Enter.
+`!123:p`, por exemplo, mostra a expansão sem executá-la. Os exemplos `!` abaixo
+são notação interativa, não testes de comportamento em scripts.
 
   * **O que é**: O histórico de comandos armazena os comandos que você executou, permitindo reexecutá-los ou editá-los facilmente.
 
@@ -1905,7 +2058,7 @@ Executa o último comando que começava com 'git':
 
 Busca interativa (pressione `Ctrl+R` e comece a digitar):
 
-```
+```text
 (reverse-i-search)`git': git status
 ```
 
@@ -1915,4 +2068,60 @@ Limpa todo o histórico da sessão atual:
 history -c
 ```
 
+`history -c` limpa a lista em memória, não garante remoção do arquivo indicado
+por `HISTFILE`, de outras sessões, logs, auditoria ou backups. Não é medida de
+segurança nem procedimento para esconder atividade. Não digite senhas/tokens
+na linha de comando; se um segredo vazar, revogue-o/rotacione-o.
+
 </details>
+
+## Boas práticas de Bash
+
+- Use aspas em expansões (`"$variavel"`) para evitar divisão em palavras e
+  expansão de curingas involuntárias. `*` fora de aspas é expandido pelo shell.
+- Em ferramentas GNU, `--` encerra opções: `rm -i -- "arquivo.txt"` protege
+  nomes iniciados por hífen, mas não protege contra selecionar o alvo errado.
+- `>` sobrescreve; `>>` acrescenta. Não redirecione a saída para o mesmo arquivo
+  que está sendo lido. `2>` redireciona erros; não os descarte durante diagnóstico.
+- Variáveis do shell não são automaticamente exportadas. `export NOME=valor`
+  transmite o valor aos processos filhos, não ao processo pai. Mudanças de `PATH`
+  neste guia valem para a sessão e seus filhos; só adicione diretórios confiáveis,
+  sem componentes vazios ou `.`. Persistência depende dos arquivos de inicialização.
+- GNU grep usa regex por padrão; use `-F` para texto literal e `-w` para palavras.
+  Seu status usual é 0 (selecionou linhas), 1 (nenhuma) e 2 (erro). Sem `pipefail`,
+  o status de um pipeline geralmente é o do último comando, não o de todos.
+
+## Fontes e compatibilidade
+
+Consulta editorial: **1 de dezembro de 2026**. Este guia não fixa uma versão de
+distribuição; a documentação instalada e a política do ambiente prevalecem.
+
+| Assunto | Referência oficial |
+| --- | --- |
+| Arquivos, permissões, espaço e sistema | [GNU Coreutils](https://www.gnu.org/software/coreutils/manual/coreutils.html) (manual consultado: 9.12), [rm](https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html), [cp](https://www.gnu.org/software/coreutils/manual/html_node/cp-invocation.html), [chmod](https://www.gnu.org/software/coreutils/manual/html_node/chmod-invocation.html) |
+| Builtins, variáveis e histórico | [GNU Bash](https://www.gnu.org/software/bash/manual/bash.html), [histórico](https://www.gnu.org/software/bash/manual/html_node/Bash-History-Builtins.html) |
+| Busca por nome, tamanho e ações | [GNU Findutils: find(1), fonte do manual](https://git.savannah.gnu.org/cgit/findutils.git/plain/find/find.1) |
+| Padrões e contagem de linhas | [GNU grep: fonte do manual](https://git.savannah.gnu.org/cgit/grep.git/plain/doc/grep.in.1) |
+| Paginação e busca | [less: fonte do manual](https://github.com/gwsw/less/blob/master/less.nro.VER), [FAQ do projeto](https://www.greenwoodsoftware.com/less/faq.html) |
+| Processos | [procps-ng: ps](https://gitlab.com/procps-ng/procps/-/blob/master/man/ps.1), [top](https://gitlab.com/procps-ng/procps/-/blob/master/man/top.1), [pgrep](https://gitlab.com/procps-ng/procps/-/blob/master/man/pgrep.1) |
+| Identificação da distribuição | [os-release](https://www.freedesktop.org/software/systemd/man/latest/os-release.html) |
+| Pacotes Debian/Ubuntu | [apt(8), Debian stable](https://manpages.debian.org/stable/apt/apt.8.en.html) |
+| DNF4 e DNF5 | [DNF: comandos (fonte)](https://github.com/rpm-software-management/dnf/blob/master/doc/command_ref.rst), [DNF5: check-upgrade (fonte)](https://github.com/rpm-software-management/dnf5/blob/main/doc/commands/check-upgrade.8.rst) |
+| Arch Linux | [Manutenção e atualizações completas](https://wiki.archlinux.org/title/System_maintenance), [pacman(8)](https://man.archlinux.org/man/pacman.8.en) |
+
+## Validação e contribuições
+
+Execute `python scripts/validate_docs.py` na raiz com Python 3.10+ e Bash no
+`PATH`. O validador usa apenas a biblioteca padrão: verifica cercas, estrutura
+básica, destinos e âncoras locais, e passa cada bloco `bash` a `bash -n` pela
+entrada padrão. **Não executa os exemplos**, não testa privilégios, resultados
+ou compatibilidade em Linux e não consulta links externos. A CI repete essas
+verificações. Revise conteúdo e fontes além de obter um resultado verde.
+
+## Licença
+
+Para relatos de vulnerabilidades, consulte a [política de segurança](SECURITY.md).
+
+O material de autoria deste repositório está sob a [licença MIT](LICENSE),
+copyright 2026 inayan60. Manuais, citações e outros materiais de terceiros
+continuam sujeitos às suas próprias licenças; os links não os relicenciam.
